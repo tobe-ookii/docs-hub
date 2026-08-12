@@ -80,11 +80,16 @@ DOCS_ROOT=/path/to/docs npm run build
 node build.mjs --root=/path/to/docs
 ```
 
-Serving from a sub-path (e.g. a GitHub Pages project site):
+Serving from a sub-path (e.g. `https://host/docs/team/`) — set it in the config
+file so it can never be forgotten at build time:
 
-```bash
-BASE_PATH=/my-docs/ npm run build
+```js
+export const site = { base: '/docs/team/' };
 ```
+
+The dev server honours `base` too, so `npm run dev` serves the same URLs as
+production and asset paths are wrong in neither. A one-off override is still
+available with `BASE_PATH=/other/ npm run build`.
 
 ## How structure is derived
 

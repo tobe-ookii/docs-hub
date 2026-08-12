@@ -14,7 +14,7 @@ import { build, outDir, rawConfig, rootDir } from './build.mjs';
 import { resolveConfig } from './lib/config.mjs';
 
 const generatorDir = path.dirname(fileURLToPath(import.meta.url));
-const { ignore } = resolveConfig(rawConfig, { rootDir, generatorDir, homeSource: null });
+const { ignore, base } = resolveConfig(rawConfig, { rootDir, generatorDir, homeSource: null });
 
 const port = Number(process.env.PORT || 4173);
 const watch = !process.argv.includes('--no-watch');
@@ -36,6 +36,33 @@ build();
 const server = http.createServer((request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
   let pathname = decodeURIComponent(url.pathname);
+
+  // When the site is configured for a sub-path (base: '/docs/cmp/'), serve those
+  // same URLs locally, so `base` can live in the config file and the dev server
+  // matches production instead of needing a build-time environment variable.
+  if (base !== '/') {
+    if (pathname === base.slice(0, -1)) {
+      response.writeHead(301, { Location: base });
+      response.end();
+      return;
+    }
+    if (pathname === '/') {
+      response.writeHead(302, { Location: base });
+      response.end();
+      return;
+    }
+    if (!pathname.startsWith(base)) {
+      response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      response.end(
+        `<!doctype html><meta charset="utf-8"><title>404</title>` +
+          `<body style="font:15px system-ui;padding:48px"><h1>404</h1>` +
+          `<p>This site is served under <code>${base}</code>.</p>` +
+          `<p><a href="${base}">Go there</a></p>`,
+      );
+      return;
+    }
+    pathname = pathname.slice(base.length - 1); // keep the leading slash
+  }
 
   const candidates = [];
   if (pathname.endsWith('/')) {
@@ -63,12 +90,13 @@ const server = http.createServer((request, response) => {
   response.end(
     `<!doctype html><meta charset="utf-8"><title>404</title>` +
       `<body style="font:15px system-ui;padding:48px"><h1>404</h1>` +
-      `<p>No document at <code>${pathname}</code>.</p><p><a href="/">Back to the hub</a></p>`,
+      `<p>No document at <code>${pathname}</code>.</p>` +
+      `<p><a href="${base}">Back to the hub</a></p>`,
   );
 });
 
 server.listen(port, () => {
-  console.log(`→ http://localhost:${port}${watch ? '  (watching for changes)' : ''}`);
+  console.log(`→ http://localhost:${port}${base}${watch ? '  (watching for changes)' : ''}`);
 });
 
 if (watch) {
