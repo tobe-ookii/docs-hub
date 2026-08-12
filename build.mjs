@@ -9,17 +9,20 @@
  *
  * The documentation root defaults to this folder's parent. Override with
  * DOCS_ROOT=/path/to/docs or --root=/path/to/docs.
+ *
+ * Configuration is read from `docs-hub.config.mjs` in the documentation root if
+ * present, otherwise from `site.config.mjs` here. Keeping the config in the docs
+ * repository is what lets this folder be a pristine git submodule.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scanRepository } from './lib/content.mjs';
 import { createRenderer, renderDocument } from './lib/markdown.mjs';
 import { renderPage } from './lib/template.mjs';
 import { normalizeForSearch } from './lib/slug.mjs';
 import { resolveConfig } from './lib/config.mjs';
-import * as rawConfig from './site.config.mjs';
 
 const siteDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +53,16 @@ export const rootDir = path.resolve(
   rootFlag ? rootFlag.slice('--root='.length) : process.env.DOCS_ROOT || defaultDocsRoot(),
 );
 export const outDir = path.join(siteDir, 'dist');
+
+/**
+ * Config lives with the documentation when possible, so a submodule checkout of
+ * this generator stays unmodified and can be updated with a plain `git pull`.
+ */
+const externalConfigPath = path.join(rootDir, 'docs-hub.config.mjs');
+export const configPath = fs.existsSync(externalConfigPath)
+  ? externalConfigPath
+  : path.join(siteDir, 'site.config.mjs');
+export const rawConfig = await import(pathToFileURL(configPath).href);
 
 const MAX_SECTION_CHARS = 1600;
 
@@ -224,6 +237,7 @@ export function build({ quiet = false } = {}) {
       `✓ ${docs.length} documents from ${path.relative(process.cwd(), rootDir) || '.'}` +
         ` → ${path.relative(process.cwd(), outDir)} (${elapsed} ms)`,
     );
+    console.log(`  config ${path.relative(process.cwd(), configPath)}`);
     console.log(`  ${searchIndex.length} search sections · ${diagramCount} pages with diagrams · base "${base}"`);
     for (const warning of warnings) console.warn(`  ! ${warning}`);
   }

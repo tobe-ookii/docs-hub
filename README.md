@@ -47,6 +47,11 @@ git clone --depth 1 https://github.com/tobe-ookii/docs-hub site && rm -rf site/.
 git submodule add https://github.com/tobe-ookii/docs-hub site
 ```
 
+With a submodule, put your settings in `docs-hub.config.mjs` at the **root of your
+documentation repository** rather than editing `site/site.config.mjs`. The
+generator prefers that file, so the submodule stays pristine and updates are a
+plain `git -C site pull`.
+
 Your repository then looks like:
 
 ```
@@ -98,7 +103,9 @@ position, so writers never touch configuration.
 
 ## Configuration
 
-Everything is optional. `export const site = {};` is a valid `site.config.mjs`.
+Config is read from `docs-hub.config.mjs` in your documentation root if it exists,
+otherwise from `site.config.mjs` inside this folder. The build log prints which
+file it used. Everything in it is optional — `export const site = {};` is valid.
 
 ```js
 export const site = {

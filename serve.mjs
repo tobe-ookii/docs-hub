@@ -10,9 +10,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, outDir, rootDir } from './build.mjs';
+import { build, outDir, rawConfig, rootDir } from './build.mjs';
 import { resolveConfig } from './lib/config.mjs';
-import * as rawConfig from './site.config.mjs';
 
 const generatorDir = path.dirname(fileURLToPath(import.meta.url));
 const { ignore } = resolveConfig(rawConfig, { rootDir, generatorDir, homeSource: null });
