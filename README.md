@@ -68,6 +68,9 @@ my-docs/
 cd site
 npm run dev        # build + serve, rebuilding as you edit
 npm run build      # one-off build into site/dist
+
+./run.sh                    # build + serve, no watching
+./run.sh /docs/team/ 8080   # ...under a path prefix, on a given port
 ```
 
 `site/dist` is plain static output — put it on any host that serves
@@ -161,6 +164,7 @@ opens the dialog pre-filled, so a search can itself be linked to.
 build.mjs          entry point: scan → render → write
 serve.mjs          dev/preview server with rebuild-on-change
 pack.mjs           portable archive (npm run pack)
+run.sh             build + serve with a base path and port ($1, $2)
 vendor.mjs         refreshes vendor/ from node_modules (npm run vendor)
 site.config.mjs    the only project-specific file — all fields optional
 lib/
