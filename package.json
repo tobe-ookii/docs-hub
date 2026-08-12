@@ -1,0 +1,30 @@
+{
+  "name": "docs-hub",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Static documentation hub generated from a folder of Markdown files. Sidebar, search, anchors and table of contents are derived from the files themselves. Runs with no npm install.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node --watch --watch-preserve-output serve.mjs",
+    "demo": "node --watch --watch-preserve-output serve.mjs --root=example-docs",
+    "preview": "node serve.mjs --no-watch",
+    "pack": "node pack.mjs",
+    "vendor": "node vendor.mjs"
+  },
+  "devDependencies": {
+    "markdown-it": "^14.1.0",
+    "mermaid": "^11.6.0"
+  },
+  "keywords": [
+    "documentation",
+    "static-site-generator",
+    "markdown",
+    "docs",
+    "mermaid",
+    "search"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
