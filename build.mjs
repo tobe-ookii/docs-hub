@@ -27,30 +27,15 @@ import { resolveConfig } from './lib/config.mjs';
 const siteDir = path.dirname(fileURLToPath(import.meta.url));
 
 /**
- * Where the documentation lives.
- *
- * Normally this folder sits inside a documentation repository (as `site/`), so
- * the docs are its parent. But when the generator is checked out as its own
- * repository — `.git` is a real directory here — the parent is somebody's
- * unrelated projects folder, and scanning it would be nonsense. In that case
- * fall back to the bundled example-docs.
- *
- * A git submodule leaves `.git` as a *file* (a gitlink), which correctly reads
- * as "nested inside a docs repository".
+ * Where the documentation lives: always this folder's parent unless told
+ * otherwise. Nothing is inferred from the presence of .git — a plain
+ * `git clone … site` (kept so you can pull updates) must behave exactly like a
+ * submodule or an extracted archive. To work on the generator itself against the
+ * bundled sample, use `npm run demo`, which passes --root=example-docs.
  */
-function defaultDocsRoot() {
-  const gitPath = path.join(siteDir, '.git');
-  const standalone = fs.existsSync(gitPath) && fs.statSync(gitPath).isDirectory();
-  if (standalone) {
-    const examples = path.join(siteDir, 'example-docs');
-    if (fs.existsSync(examples)) return examples;
-  }
-  return path.join(siteDir, '..');
-}
-
 const rootFlag = process.argv.find((argument) => argument.startsWith('--root='));
 export const rootDir = path.resolve(
-  rootFlag ? rootFlag.slice('--root='.length) : process.env.DOCS_ROOT || defaultDocsRoot(),
+  rootFlag ? rootFlag.slice('--root='.length) : process.env.DOCS_ROOT || path.join(siteDir, '..'),
 );
 export const outDir = path.join(siteDir, 'dist');
 
