@@ -84,12 +84,53 @@ if (watch) {
     }, 120);
   };
 
-  fs.watch(rootDir, { recursive: true }, (event, filename) => {
+  const onChange = (filename) => {
     if (!filename) return;
     const top = filename.split(path.sep)[0];
     if (ignore.has(top)) return;
     if (filename.endsWith('.md')) rebuild();
-  });
+  };
+
+  /**
+   * Watches every directory individually. Needed because recursive fs.watch is
+   * unavailable on Linux before Node 20 (ERR_FEATURE_UNAVAILABLE_ON_PLATFORM),
+   * and on some network filesystems. Re-walks after each event so directories
+   * added later are picked up too.
+   */
+  function watchTree(dir, watched = new Map()) {
+    if (watched.has(dir)) return watched;
+    let watcher;
+    try {
+      watcher = fs.watch(dir, (event, filename) => {
+        onChange(filename);
+        watchTree(rootDir, watched); // new subdirectories
+      });
+    } catch (error) {
+      return watched; // unreadable directory: skip it rather than crash
+    }
+    watched.set(dir, watcher);
+
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || ignore.has(entry.name)) continue;
+      watchTree(path.join(dir, entry.name), watched);
+    }
+    return watched;
+  }
+
+  // DOCS_HUB_WATCH=flat forces the per-directory watcher.
+  if (process.env.DOCS_HUB_WATCH === 'flat') {
+    console.log(`  watching ${watchTree(rootDir).size} directories`);
+  } else {
+    try {
+      fs.watch(rootDir, { recursive: true }, (event, filename) => onChange(filename));
+    } catch (error) {
+      if (error.code !== 'ERR_FEATURE_UNAVAILABLE_ON_PLATFORM') throw error;
+      console.log(
+        `  recursive watch unavailable on this platform (Node ${process.versions.node});` +
+          ` watching ${watchTree(rootDir).size} directories individually`,
+      );
+    }
+  }
 
   // Markdown and asset changes rebuild in place. Changes to the generator itself
   // (build.mjs / lib/*) are picked up by `node --watch`, which restarts this process.
