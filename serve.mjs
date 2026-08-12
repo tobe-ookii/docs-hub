@@ -38,39 +38,24 @@ const server = http.createServer((request, response) => {
   let pathname = decodeURIComponent(url.pathname);
 
   // When the site is configured for a sub-path (base: '/docs/cmp/'), serve those
-  // same URLs locally, so `base` can live in the config file and the dev server
-  // matches production instead of needing a build-time environment variable.
-  if (base !== '/') {
-    if (pathname === base.slice(0, -1)) {
-      response.writeHead(301, { Location: base });
-      response.end();
-      return;
-    }
-    if (pathname === '/') {
-      response.writeHead(302, { Location: base });
-      response.end();
-      return;
-    }
-    if (!pathname.startsWith(base)) {
-      response.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-      response.end(
-        `<!doctype html><meta charset="utf-8"><title>404</title>` +
-          `<body style="font:15px system-ui;padding:48px"><h1>404</h1>` +
-          `<p>This site is served under <code>${base}</code>.</p>` +
-          `<p><a href="${base}">Go there</a></p>`,
-      );
-      return;
-    }
-    pathname = pathname.slice(base.length - 1); // keep the leading slash
+  // URLs directly, so `base` can live in the config file and local URLs match
+  // production. Requests are also served without the prefix, because a reverse
+  // proxy may strip it (`proxy_pass http://host:port/`). Never redirect between
+  // the two forms: against a stripping proxy that is an infinite redirect loop.
+  const lookups = [pathname];
+  if (base !== '/' && pathname.startsWith(base)) {
+    lookups.unshift(pathname.slice(base.length - 1)); // keep the leading slash
   }
 
   const candidates = [];
-  if (pathname.endsWith('/')) {
-    candidates.push(path.join(outDir, pathname, 'index.html'));
-  } else {
-    candidates.push(path.join(outDir, pathname));
-    candidates.push(path.join(outDir, `${pathname}.html`));
-    candidates.push(path.join(outDir, pathname, 'index.html'));
+  for (const lookup of lookups) {
+    if (lookup.endsWith('/')) {
+      candidates.push(path.join(outDir, lookup, 'index.html'));
+    } else {
+      candidates.push(path.join(outDir, lookup));
+      candidates.push(path.join(outDir, `${lookup}.html`));
+      candidates.push(path.join(outDir, lookup, 'index.html'));
+    }
   }
 
   for (const candidate of candidates) {
